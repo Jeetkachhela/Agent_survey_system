@@ -37,10 +37,10 @@
                 <p>View, filter, and export all survey data</p>
             </div>
             <div class="btn-group">
-                <a href="{{ url_for('admin.export_data', format='csv', agent_id=filters.agent_id, date_from=filters.date_from, date_to=filters.date_to) }}"
-                   class="btn btn-outline" id="btn-export-csv">📥 CSV</a>
-                <a href="{{ url_for('admin.export_data', format='excel', agent_id=filters.agent_id, date_from=filters.date_from, date_to=filters.date_to) }}"
-                   class="btn btn-success" id="btn-export-excel">📊 Excel</a>
+                <a href="{{ url_for('admin.export_data', format='csv', agent_id=filters.agent_id, date_from=filters.date_from, date_to=filters.date_to, location=filters.location) }}"
+                    class="btn btn-outline" id="btn-export-csv">📥 CSV</a>
+                <a href="{{ url_for('admin.export_data', format='excel', agent_id=filters.agent_id, date_from=filters.date_from, date_to=filters.date_to, location=filters.location) }}"
+                    class="btn btn-success" id="btn-export-excel">📊 Excel</a>
             </div>
         </div>
 
@@ -51,7 +51,8 @@
                 <select name="agent_id" class="form-select">
                     <option value="">All Agents</option>
                     {% for a in agents %}
-                    <option value="{{ a.id }}" {{ 'selected' if filters.agent_id|string == a.id|string else '' }}>{{ a.name }}</option>
+                    <option value="{{ a.id }}" {{ 'selected' if filters.agent_id|string==a.id|string else '' }}>{{
+                        a.name }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -64,12 +65,17 @@
                 <input type="date" name="date_to" class="form-input" value="{{ filters.date_to }}">
             </div>
             <div class="form-group">
+                <label class="form-label">Location</label>
+                <input type="text" name="location" class="form-input" value="{{ filters.location }}"
+                    placeholder="Search Address...">
+            </div>
+            <div class="form-group">
                 <label class="form-label">Status</label>
                 <select name="status" class="form-select">
                     <option value="">All</option>
-                    <option value="submitted" {{ 'selected' if filters.status == 'submitted' else '' }}>Submitted</option>
-                    <option value="reviewed" {{ 'selected' if filters.status == 'reviewed' else '' }}>Reviewed</option>
-                    <option value="converted" {{ 'selected' if filters.status == 'converted' else '' }}>Converted</option>
+                    <option value="submitted" {{ 'selected' if filters.status=='submitted' else '' }}>Submitted</option>
+                    <option value="reviewed" {{ 'selected' if filters.status=='reviewed' else '' }}>Reviewed</option>
+                    <option value="converted" {{ 'selected' if filters.status=='converted' else '' }}>Converted</option>
                 </select>
             </div>
             <button type="submit" class="btn btn-primary btn-sm" id="btn-apply-filter">🔍 Filter</button>
@@ -98,11 +104,13 @@
                             <td>{{ s.agent.name }}</td>
                             <td><strong>{{ s.customer_name }}</strong></td>
                             <td>{{ s.visit_purpose or '—' }}</td>
-                            <td>{{ s.address[:25] + '...' if s.address and s.address|length > 25 else (s.address or '—') }}</td>
+                            <td>{{ s.address[:25] + '...' if s.address and s.address|length > 25 else (s.address or '—')
+                                }}</td>
                             <td><span class="badge badge-{{ s.status }}">{{ s.status }}</span></td>
                             <td>{{ s.submitted_at.strftime('%b %d, %H:%M') if s.submitted_at else '—' }}</td>
                             <td>
-                                <a href="{{ url_for('admin.view_submission', sid=s.id) }}" class="btn btn-outline btn-sm" id="view-submission-{{ s.id }}">
+                                <a href="{{ url_for('admin.view_submission', sid=s.id) }}"
+                                    class="btn btn-outline btn-sm" id="view-submission-{{ s.id }}">
                                     View
                                 </a>
                             </td>
@@ -115,21 +123,27 @@
             {% if surveys.pages > 1 %}
             <div class="pagination">
                 {% if surveys.has_prev %}
-                <a href="?page={{ surveys.prev_num }}&agent_id={{ filters.agent_id }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&status={{ filters.status }}">← Prev</a>
+                <a
+                    href="?page={{ surveys.prev_num }}&agent_id={{ filters.agent_id }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&status={{ filters.status }}&location={{ filters.location }}">←
+                    Prev</a>
                 {% endif %}
                 {% for p in surveys.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
-                    {% if p %}
-                        {% if p == surveys.page %}
-                        <span class="active">{{ p }}</span>
-                        {% else %}
-                        <a href="?page={{ p }}&agent_id={{ filters.agent_id }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&status={{ filters.status }}">{{ p }}</a>
-                        {% endif %}
-                    {% else %}
-                    <span>…</span>
-                    {% endif %}
+                {% if p %}
+                {% if p == surveys.page %}
+                <span class="active">{{ p }}</span>
+                {% else %}
+                <a
+                    href="?page={{ p }}&agent_id={{ filters.agent_id }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&status={{ filters.status }}&location={{ filters.location }}">{{
+                    p }}</a>
+                {% endif %}
+                {% else %}
+                <span>…</span>
+                {% endif %}
                 {% endfor %}
                 {% if surveys.has_next %}
-                <a href="?page={{ surveys.next_num }}&agent_id={{ filters.agent_id }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&status={{ filters.status }}">Next →</a>
+                <a
+                    href="?page={{ surveys.next_num }}&agent_id={{ filters.agent_id }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&status={{ filters.status }}&location={{ filters.location }}">Next
+                    →</a>
                 {% endif %}
             </div>
             {% endif %}

@@ -211,6 +211,7 @@ def submissions():
     date_from = request.args.get('date_from', '')
     date_to = request.args.get('date_to', '')
     status_filter = request.args.get('status', '')
+    location_filter = request.args.get('location', '').strip()
 
     if agent_id:
         query = query.filter_by(agent_id=agent_id)
@@ -228,6 +229,8 @@ def submissions():
             pass
     if status_filter:
         query = query.filter_by(status=status_filter)
+    if location_filter:
+        query = query.filter(Survey.address.ilike(f'%{location_filter}%'))
 
     page = request.args.get('page', 1, type=int)
     surveys = query.order_by(Survey.submitted_at.desc()).paginate(page=page, per_page=20, error_out=False)
@@ -240,7 +243,8 @@ def submissions():
                                'agent_id': agent_id or '',
                                'date_from': date_from,
                                'date_to': date_to,
-                               'status': status_filter
+                               'status': status_filter,
+                               'location': location_filter
                            })
 
 
@@ -278,6 +282,7 @@ def export_data():
     agent_id = request.args.get('agent_id', type=int)
     date_from = request.args.get('date_from', '')
     date_to = request.args.get('date_to', '')
+    location_filter = request.args.get('location', '').strip()
 
     if agent_id:
         query = query.filter_by(agent_id=agent_id)
@@ -293,6 +298,8 @@ def export_data():
             query = query.filter(Survey.submitted_at < dt)
         except ValueError:
             pass
+    if location_filter:
+        query = query.filter(Survey.address.ilike(f'%{location_filter}%'))
 
     surveys_list = query.order_by(Survey.submitted_at.desc()).all()
 

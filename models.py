@@ -27,12 +27,11 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(150), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.Text, nullable=False)
     role = db.Column(db.String(20), nullable=False, default='agent', index=True)
-    is_active_user = db.Column(db.Boolean, default=True, nullable=False, server_default='true')
+    is_active_user = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(
         db.DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
-        server_default=db.text("(now() at time zone 'utc')"),
     )
 
     # Relationships
@@ -65,14 +64,13 @@ class SurveyQuestion(db.Model):
         db.String(50), nullable=False, default='text',
     )  # text | select | radio | checkbox | textarea
     options_json = db.Column(db.Text, default='[]')
-    is_required = db.Column(db.Boolean, default=False, nullable=False, server_default='false')
-    display_order = db.Column(db.Integer, default=0, nullable=False, server_default='0')
-    is_active = db.Column(db.Boolean, default=True, nullable=False, server_default='true')
+    is_required = db.Column(db.Boolean, default=False, nullable=False)
+    display_order = db.Column(db.Integer, default=0, nullable=False)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(
         db.DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
-        server_default=db.text("(now() at time zone 'utc')"),
     )
 
     @property
@@ -120,13 +118,12 @@ class Survey(db.Model):
     address = db.Column(db.Text)
 
     # Status workflow: submitted → reviewed → converted
-    status = db.Column(db.String(50), default='submitted', nullable=False, server_default='submitted')
+    status = db.Column(db.String(50), default='submitted', nullable=False)
 
     submitted_at = db.Column(
         db.DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
-        server_default=db.text("(now() at time zone 'utc')"),
         index=True,
     )
 
@@ -190,7 +187,6 @@ class SurveyImage(db.Model):
         db.DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
-        server_default=db.text("(now() at time zone 'utc')"),
     )
 
     def __repr__(self):
