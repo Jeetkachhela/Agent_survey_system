@@ -7,6 +7,7 @@ from flask_login import login_required, current_user
 from models import db, User, Survey, SurveyQuestion, SurveyResponse, SurveyImage
 from werkzeug.security import generate_password_hash
 from functools import wraps
+from sqlalchemy.orm import joinedload
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -44,12 +45,15 @@ def dashboard():
         count = Survey.query.filter(Survey.submitted_at >= day, Survey.submitted_at < next_day).count()
         daily_data.append({'date': day.strftime('%b %d'), 'count': count})
 
-    # Agent performance
-    agents = User.query.filter_by(role='agent').all()
-    agent_stats = []
-    for a in agents:
-        count = Survey.query.filter_by(agent_id=a.id).count()
-        agent_stats.append({'name': a.name, 'count': count})
+    # Agent performance (Optimized aggregation query)
+    results = db.session.query(
+        User.name,
+        db.func.count(Survey.id)
+    ).outerjoin(Survey, User.id == Survey.agent_id) \
+     .filter(User.role == 'agent') \
+     .group_by(User.id).all()
+
+    agent_stats = [{'name': r[0], 'count': r[1]} for r in results]
     agent_stats.sort(key=lambda x: x['count'], reverse=True)
 
     return render_template('admin/dashboard.html',
@@ -199,7 +203,8 @@ def toggle_question(qid):
 @login_required
 @admin_required
 def submissions():
-    query = Survey.query
+    # Fix N+1 queries by joinedloading the agent relationship
+    query = Survey.query.options(joinedload(Survey.agent))
 
     # Filters
     agent_id = request.args.get('agent_id', type=int)
@@ -268,7 +273,8 @@ def update_status(sid):
 def export_data():
     fmt = request.args.get('format', 'csv')
 
-    query = Survey.query
+    # Fix N+1 queries by joinedloading the agent relationship
+    query = Survey.query.options(joinedload(Survey.agent))
     agent_id = request.args.get('agent_id', type=int)
     date_from = request.args.get('date_from', '')
     date_to = request.args.get('date_to', '')
