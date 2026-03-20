@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Manage Agents — Agent Survey System{% endblock %}
+
+{% block body %}
+<button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+<div class="app-wrapper">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>⚙️ Admin Panel</h2>
+            <span>{{ current_user.name }}</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-link" id="nav-admin-dashboard">
+                <span class="icon">📊</span> Dashboard
+            </a>
+            <a href="{{ url_for('admin.agents') }}" class="nav-link active" id="nav-admin-agents">
+                <span class="icon">👥</span> Manage Agents
+            </a>
+            <a href="{{ url_for('admin.questions') }}" class="nav-link" id="nav-admin-questions">
+                <span class="icon">❓</span> Survey Questions
+            </a>
+            <a href="{{ url_for('admin.submissions') }}" class="nav-link" id="nav-admin-submissions">
+                <span class="icon">📂</span> Submissions
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="{{ url_for('auth.logout') }}" class="nav-link" id="nav-logout">
+                <span class="icon">🚪</span> Logout
+            </a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="page-header flex-between">
+            <div>
+                <h1>Manage Agents</h1>
+                <p>Create, edit, and manage field agents</p>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('createAgentModal')" id="btn-create-agent">
+                ✚ Add Agent
+            </button>
+        </div>
+
+        <div class="card">
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in agents %}
+                        <tr>
+                            <td><strong>{{ a.name }}</strong></td>
+                            <td>{{ a.email }}</td>
+                            <td>
+                                <span class="badge badge-{{ 'active' if a.is_active_user else 'inactive' }}">
+                                    {{ 'Active' if a.is_active_user else 'Inactive' }}
+                                </span>
+                            </td>
+                            <td>{{ a.created_at.strftime('%b %d, %Y') if a.created_at else '—' }}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <button class="btn btn-outline btn-sm"
+                                            onclick="openEditAgent({{ a.id }}, '{{ a.name }}', '{{ a.email }}')"
+                                            id="btn-edit-agent-{{ a.id }}">
+                                        ✏️ Edit
+                                    </button>
+                                    <form method="POST" action="{{ url_for('admin.toggle_agent', agent_id=a.id) }}" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm {{ 'btn-danger' if a.is_active_user else 'btn-success' }}"
+                                                id="btn-toggle-agent-{{ a.id }}">
+                                            {{ '🚫 Deactivate' if a.is_active_user else '✅ Activate' }}
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Create Agent Modal -->
+<div class="modal-overlay" id="createAgentModal">
+    <div class="modal">
+        <h2>✚ Create New Agent</h2>
+        <form method="POST" action="{{ url_for('admin.create_agent') }}">
+            <div class="form-group">
+                <label class="form-label form-required" for="new-name">Full Name</label>
+                <input type="text" id="new-name" name="name" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label form-required" for="new-email">Email</label>
+                <input type="email" id="new-email" name="email" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label form-required" for="new-password">Password</label>
+                <input type="password" id="new-password" name="password" class="form-input" required minlength="6">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeModal('createAgentModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Agent</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Agent Modal -->
+<div class="modal-overlay" id="editAgentModal">
+    <div class="modal">
+        <h2>✏️ Edit Agent</h2>
+        <form method="POST" id="editAgentForm">
+            <div class="form-group">
+                <label class="form-label form-required" for="edit-name">Full Name</label>
+                <input type="text" id="edit-name" name="name" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label form-required" for="edit-email">Email</label>
+                <input type="email" id="edit-email" name="email" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="edit-password">New Password <small style="color:var(--text-muted)">(leave blank to keep current)</small></label>
+                <input type="password" id="edit-password" name="password" class="form-input">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeModal('editAgentModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEditAgent(id, name, email) {
+    document.getElementById('edit-name').value = name;
+    document.getElementById('edit-email').value = email;
+    document.getElementById('edit-password').value = '';
+    document.getElementById('editAgentForm').action = '/admin/agents/' + id + '/edit';
+    openModal('editAgentModal');
+}
+</script>
+{% endblock %}

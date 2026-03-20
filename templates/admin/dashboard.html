@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — Agent Survey System{% endblock %}
+
+{% block body %}
+<button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+<div class="app-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>⚙️ Admin Panel</h2>
+            <span>{{ current_user.name }}</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-link active" id="nav-admin-dashboard">
+                <span class="icon">📊</span> Dashboard
+            </a>
+            <a href="{{ url_for('admin.agents') }}" class="nav-link" id="nav-admin-agents">
+                <span class="icon">👥</span> Manage Agents
+            </a>
+            <a href="{{ url_for('admin.questions') }}" class="nav-link" id="nav-admin-questions">
+                <span class="icon">❓</span> Survey Questions
+            </a>
+            <a href="{{ url_for('admin.submissions') }}" class="nav-link" id="nav-admin-submissions">
+                <span class="icon">📂</span> Submissions
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="{{ url_for('auth.logout') }}" class="nav-link" id="nav-logout">
+                <span class="icon">🚪</span> Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main-content">
+        <div class="page-header">
+            <h1>Dashboard</h1>
+            <p>Overview of survey activity and agent performance</p>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card blue">
+                <div class="kpi-icon">📋</div>
+                <div class="kpi-value">{{ total_visits }}</div>
+                <div class="kpi-label">Total Visits</div>
+            </div>
+            <div class="kpi-card green">
+                <div class="kpi-icon">📅</div>
+                <div class="kpi-value">{{ today_visits }}</div>
+                <div class="kpi-label">Today's Visits</div>
+            </div>
+            <div class="kpi-card amber">
+                <div class="kpi-icon">👥</div>
+                <div class="kpi-value">{{ active_agents }}/{{ total_agents }}</div>
+                <div class="kpi-label">Active Agents</div>
+            </div>
+            <div class="kpi-card purple">
+                <div class="kpi-icon">🎯</div>
+                <div class="kpi-value">{{ conversion_rate }}%</div>
+                <div class="kpi-label">Conversion Rate</div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:20px;">
+            <!-- Daily Visits Chart -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">📈 Daily Visits (Last 7 Days)</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="dailyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Agent Performance -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">🏆 Agent Performance</h3>
+                </div>
+                {% if agent_stats %}
+                <ul class="perf-list">
+                    {% set max_count = agent_stats[0].count if agent_stats else 1 %}
+                    {% for a in agent_stats %}
+                    <li class="perf-item">
+                        <span class="perf-name">{{ a.name }}</span>
+                        <div class="perf-bar-wrap">
+                            <div class="perf-bar" style="width:{{ (a.count / max_count * 100) if max_count > 0 else 0 }}%"></div>
+                        </div>
+                        <span class="perf-count">{{ a.count }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="empty-state">
+                    <p>No agent data yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // @ts-nocheck
+    const labels = {{ daily_data | map(attribute='date') | list | tojson }};
+    const data = {{ daily_data | map(attribute='count') | list | tojson }};
+    renderDailyChart('dailyChart', labels, data);
+</script>
+{% endblock %}

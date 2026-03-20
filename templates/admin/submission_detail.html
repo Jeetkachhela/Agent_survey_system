@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Submission #{{ survey.id }} — Agent Survey System{% endblock %}
+
+{% block body %}
+<button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+<div class="app-wrapper">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>⚙️ Admin Panel</h2>
+            <span>{{ current_user.name }}</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-link" id="nav-admin-dashboard">
+                <span class="icon">📊</span> Dashboard
+            </a>
+            <a href="{{ url_for('admin.agents') }}" class="nav-link" id="nav-admin-agents">
+                <span class="icon">👥</span> Manage Agents
+            </a>
+            <a href="{{ url_for('admin.questions') }}" class="nav-link" id="nav-admin-questions">
+                <span class="icon">❓</span> Survey Questions
+            </a>
+            <a href="{{ url_for('admin.submissions') }}" class="nav-link active" id="nav-admin-submissions">
+                <span class="icon">📂</span> Submissions
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="{{ url_for('auth.logout') }}" class="nav-link" id="nav-logout">
+                <span class="icon">🚪</span> Logout
+            </a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="page-header flex-between">
+            <div>
+                <h1>Submission #{{ survey.id }}</h1>
+                <p>By {{ survey.agent.name }} on {{ survey.submitted_at.strftime('%B %d, %Y at %H:%M') if survey.submitted_at else 'N/A' }}</p>
+            </div>
+            <a href="{{ url_for('admin.submissions') }}" class="btn btn-outline">← Back</a>
+        </div>
+
+        <div class="card mb-3">
+            <!-- Status Update -->
+            <div class="survey-section">
+                <h3>🔄 Status</h3>
+                <form method="POST" action="{{ url_for('admin.update_status', sid=survey.id) }}" style="display:flex; gap:12px; align-items:center;">
+                    <select name="status" class="form-select" style="max-width:200px;" id="status-select">
+                        <option value="submitted" {{ 'selected' if survey.status == 'submitted' else '' }}>Submitted</option>
+                        <option value="reviewed" {{ 'selected' if survey.status == 'reviewed' else '' }}>Reviewed</option>
+                        <option value="converted" {{ 'selected' if survey.status == 'converted' else '' }}>Converted</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-update-status">Update</button>
+                </form>
+            </div>
+
+            <!-- Customer Details -->
+            <div class="survey-section">
+                <h3>👤 Customer Details</h3>
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <div class="detail-label">Customer Name</div>
+                        <div class="detail-value">{{ survey.customer_name }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Phone</div>
+                        <div class="detail-value">{{ survey.customer_phone or '—' }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Email</div>
+                        <div class="detail-value">{{ survey.customer_email or '—' }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Visit Purpose</div>
+                        <div class="detail-value">{{ survey.visit_purpose or '—' }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Address</div>
+                        <div class="detail-value">{{ survey.address or '—' }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">GPS Coordinates</div>
+                        <div class="detail-value">
+                            {% if survey.latitude and survey.longitude %}
+                            {{ "%.6f"|format(survey.latitude) }}, {{ "%.6f"|format(survey.longitude) }}
+                            <a href="https://maps.google.com/?q={{ survey.latitude }},{{ survey.longitude }}" target="_blank" style="margin-left:8px; font-size:0.8rem;">🗺️ Map</a>
+                            {% else %}—{% endif %}
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Agent</div>
+                        <div class="detail-value">{{ survey.agent.name }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Submitted</div>
+                        <div class="detail-value">{{ survey.submitted_at.strftime('%b %d, %Y %H:%M:%S') if survey.submitted_at else '—' }}</div>
+                    </div>
+                </div>
+            </div>
+
+            {% if responses %}
+            <div class="survey-section">
+                <h3>📋 Survey Responses</h3>
+                {% for r in responses %}
+                <div class="detail-item mb-2">
+                    <div class="detail-label">{{ r.question.question_text if r.question else 'Question (removed)' }}</div>
+                    <div class="detail-value">{{ r.answer_text or '—' }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if images %}
+            <div class="survey-section">
+                <h3>📷 Uploaded Images</h3>
+                <div class="image-gallery">
+                    {% for img in images %}
+                    <a href="/uploads/{{ img.filename }}" target="_blank">
+                        <img src="/uploads/{{ img.filename }}" alt="Survey image {{ loop.index }}">
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+{% endblock %}

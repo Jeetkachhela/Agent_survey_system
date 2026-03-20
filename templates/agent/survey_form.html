@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}New Survey — Agent Survey System{% endblock %}
+
+{% block body %}
+<button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+<div class="app-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>📋 Agent Survey</h2>
+            <span>Welcome, {{ current_user.name }}</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('agent.dashboard') }}" class="nav-link" id="nav-dashboard">
+                <span class="icon">📊</span> My Submissions
+            </a>
+            <a href="{{ url_for('agent.new_survey') }}" class="nav-link active" id="nav-new-survey">
+                <span class="icon">📝</span> New Survey
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="{{ url_for('auth.logout') }}" class="nav-link" id="nav-logout">
+                <span class="icon">🚪</span> Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main-content">
+        <div class="page-header">
+            <h1>📝 New Visit Survey</h1>
+            <p>Fill in the visit details and submit</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('agent.submit_survey') }}" enctype="multipart/form-data" id="survey-form">
+            <div class="card mb-3">
+                <!-- Auto-Captured Info -->
+                <div class="survey-section">
+                    <h3>🕐 Auto-Captured Information</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Date & Time</label>
+                            <div style="padding:12px 16px; background:var(--bg-glass); border-radius:var(--radius-md); border:1px solid var(--border-glass); color:var(--accent-cyan); font-weight:500;">
+                                <span id="survey-datetime">Loading...</span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">GPS Location</label>
+                            <div id="location-status" class="location-display pending">
+                                📡 Click "Capture" to get location
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm mt-1" onclick="captureLocation()" id="btn-capture-gps">
+                                📍 Capture GPS
+                            </button>
+                        </div>
+                    </div>
+                    <input type="hidden" name="latitude" id="latitude">
+                    <input type="hidden" name="longitude" id="longitude">
+                </div>
+
+                <!-- Customer Details -->
+                <div class="survey-section">
+                    <h3>👤 Customer Details</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label form-required" for="customer_name">Customer Name</label>
+                            <input type="text" id="customer_name" name="customer_name" class="form-input"
+                                   placeholder="Full name" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="customer_phone">Phone Number</label>
+                            <input type="tel" id="customer_phone" name="customer_phone" class="form-input"
+                                   placeholder="+91-9876543210">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="customer_email">Email</label>
+                            <input type="email" id="customer_email" name="customer_email" class="form-input"
+                                   placeholder="customer@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="address">Address / Location</label>
+                            <input type="text" id="address" name="address" class="form-input"
+                                   placeholder="Will auto-fill from GPS">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visit Purpose -->
+                <div class="survey-section">
+                    <h3>🎯 Visit Purpose</h3>
+                    <div class="form-group">
+                        <label class="form-label" for="visit_purpose">Purpose of Visit</label>
+                        <select id="visit_purpose" name="visit_purpose" class="form-select">
+                            <option value="">Select purpose...</option>
+                            <option value="Product Demo">Product Demo</option>
+                            <option value="Sales Follow-up">Sales Follow-up</option>
+                            <option value="New Lead">New Lead</option>
+                            <option value="Customer Support">Customer Support</option>
+                            <option value="Renewal">Renewal</option>
+                            <option value="Feedback Collection">Feedback Collection</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Dynamic Questions -->
+                {% if questions %}
+                <div class="survey-section">
+                    <h3>📋 Survey Questions</h3>
+                    {% for q in questions %}
+                    <div class="form-group">
+                        <label class="form-label {% if q.is_required %}form-required{% endif %}">
+                            {{ q.question_text }}
+                        </label>
+
+                        {% if q.question_type == 'text' %}
+                        <input type="text" name="question_{{ q.id }}" class="form-input"
+                               placeholder="Your answer" {% if q.is_required %}required{% endif %}>
+
+                        {% elif q.question_type == 'textarea' %}
+                        <textarea name="question_{{ q.id }}" class="form-textarea"
+                                  placeholder="Your answer" {% if q.is_required %}required{% endif %}></textarea>
+
+                        {% elif q.question_type == 'select' %}
+                        <select name="question_{{ q.id }}" class="form-select"
+                                {% if q.is_required %}required{% endif %}>
+                            <option value="">Select...</option>
+                            {% for opt in q.options %}
+                            <option value="{{ opt }}">{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+
+                        {% elif q.question_type == 'radio' %}
+                        {% for opt in q.options %}
+                        <div class="form-check">
+                            <input type="radio" name="question_{{ q.id }}" id="q{{ q.id }}_{{ loop.index }}"
+                                   value="{{ opt }}" {% if q.is_required %}required{% endif %}>
+                            <label for="q{{ q.id }}_{{ loop.index }}">{{ opt }}</label>
+                        </div>
+                        {% endfor %}
+
+                        {% elif q.question_type == 'checkbox' %}
+                        {% for opt in q.options %}
+                        <div class="form-check">
+                            <input type="checkbox" name="question_{{ q.id }}" id="q{{ q.id }}_{{ loop.index }}"
+                                   value="{{ opt }}">
+                            <label for="q{{ q.id }}_{{ loop.index }}">{{ opt }}</label>
+                        </div>
+                        {% endfor %}
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Image Upload -->
+                <div class="survey-section">
+                    <h3>📷 Image Uploads</h3>
+                    <div class="file-upload">
+                        <input type="file" name="images" multiple accept="image/*"
+                               onchange="handleFilePreview(this)" id="image-upload">
+                        <div class="upload-icon">📸</div>
+                        <div class="upload-text">Click or drag images here (PNG, JPG, WebP)</div>
+                    </div>
+                    <div class="file-preview" id="file-preview"></div>
+                </div>
+
+                <!-- Submit -->
+                <div class="flex-between">
+                    <a href="{{ url_for('agent.dashboard') }}" class="btn btn-outline">← Cancel</a>
+                    <button type="submit" class="btn btn-primary" id="btn-submit-survey">
+                        ✅ Submit Survey
+                    </button>
+                </div>
+            </div>
+        </form>
+    </main>
+</div>
+{% endblock %}

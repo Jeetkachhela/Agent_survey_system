@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}Survey Questions — Agent Survey System{% endblock %}
+
+{% block body %}
+<button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+<div class="app-wrapper">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>⚙️ Admin Panel</h2>
+            <span>{{ current_user.name }}</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-link" id="nav-admin-dashboard">
+                <span class="icon">📊</span> Dashboard
+            </a>
+            <a href="{{ url_for('admin.agents') }}" class="nav-link" id="nav-admin-agents">
+                <span class="icon">👥</span> Manage Agents
+            </a>
+            <a href="{{ url_for('admin.questions') }}" class="nav-link active" id="nav-admin-questions">
+                <span class="icon">❓</span> Survey Questions
+            </a>
+            <a href="{{ url_for('admin.submissions') }}" class="nav-link" id="nav-admin-submissions">
+                <span class="icon">📂</span> Submissions
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="{{ url_for('auth.logout') }}" class="nav-link" id="nav-logout">
+                <span class="icon">🚪</span> Logout
+            </a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="page-header flex-between">
+            <div>
+                <h1>Survey Questions</h1>
+                <p>Create and manage dynamic survey questions</p>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('createQuestionModal')" id="btn-create-question">
+                ✚ Add Question
+            </button>
+        </div>
+
+        <div class="card">
+            {% if questions %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order</th>
+                            <th>Question</th>
+                            <th>Type</th>
+                            <th>Required</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for q in questions %}
+                        <tr>
+                            <td>{{ q.display_order }}</td>
+                            <td><strong>{{ q.question_text[:60] }}{{ '...' if q.question_text|length > 60 else '' }}</strong></td>
+                            <td><span class="badge badge-submitted">{{ q.question_type }}</span></td>
+                            <td>{{ '✅' if q.is_required else '—' }}</td>
+                            <td>
+                                <span class="badge badge-{{ 'active' if q.is_active else 'inactive' }}">
+                                    {{ 'Active' if q.is_active else 'Inactive' }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="btn-group">
+                                    <button class="btn btn-outline btn-sm"
+                                            onclick="openEditQuestion({{ q.id }}, '{{ q.question_text|e }}', '{{ q.question_type }}', '{{ q.options|join(', ') }}', {{ 'true' if q.is_required else 'false' }})"
+                                            id="btn-edit-question-{{ q.id }}">
+                                        ✏️
+                                    </button>
+                                    <form method="POST" action="{{ url_for('admin.toggle_question', qid=q.id) }}" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm {{ 'btn-danger' if q.is_active else 'btn-success' }}"
+                                                id="btn-toggle-question-{{ q.id }}">
+                                            {{ '🚫' if q.is_active else '✅' }}
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="icon">❓</div>
+                <h3>No Questions Yet</h3>
+                <p>Create your first survey question.</p>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+
+<!-- Create Question Modal -->
+<div class="modal-overlay" id="createQuestionModal">
+    <div class="modal">
+        <h2>✚ Create Question</h2>
+        <form method="POST" action="{{ url_for('admin.create_question') }}">
+            <div class="form-group">
+                <label class="form-label form-required" for="cq-text">Question Text</label>
+                <input type="text" id="cq-text" name="question_text" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="cq-type">Question Type</label>
+                <select id="cq-type" name="question_type" class="form-select" onchange="toggleOptionsField('cq')">
+                    <option value="text">Text Input</option>
+                    <option value="textarea">Text Area</option>
+                    <option value="select">Dropdown</option>
+                    <option value="radio">Radio Buttons</option>
+                    <option value="checkbox">Checkboxes</option>
+                </select>
+            </div>
+            <div class="form-group" id="cq-options-group" style="display:none;">
+                <label class="form-label" for="cq-options">Options <small style="color:var(--text-muted)">(comma-separated)</small></label>
+                <input type="text" id="cq-options" name="options" class="form-input" placeholder="Option 1, Option 2, Option 3">
+            </div>
+            <div class="form-check">
+                <input type="checkbox" id="cq-required" name="is_required">
+                <label for="cq-required">Required?</label>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeModal('createQuestionModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Question Modal -->
+<div class="modal-overlay" id="editQuestionModal">
+    <div class="modal">
+        <h2>✏️ Edit Question</h2>
+        <form method="POST" id="editQuestionForm">
+            <div class="form-group">
+                <label class="form-label form-required" for="eq-text">Question Text</label>
+                <input type="text" id="eq-text" name="question_text" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="eq-type">Question Type</label>
+                <select id="eq-type" name="question_type" class="form-select" onchange="toggleOptionsField('eq')">
+                    <option value="text">Text Input</option>
+                    <option value="textarea">Text Area</option>
+                    <option value="select">Dropdown</option>
+                    <option value="radio">Radio Buttons</option>
+                    <option value="checkbox">Checkboxes</option>
+                </select>
+            </div>
+            <div class="form-group" id="eq-options-group" style="display:none;">
+                <label class="form-label" for="eq-options">Options <small style="color:var(--text-muted)">(comma-separated)</small></label>
+                <input type="text" id="eq-options" name="options" class="form-input">
+            </div>
+            <div class="form-check">
+                <input type="checkbox" id="eq-required" name="is_required">
+                <label for="eq-required">Required?</label>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeModal('editQuestionModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleOptionsField(prefix) {
+    const type = document.getElementById(prefix + '-type').value;
+    const group = document.getElementById(prefix + '-options-group');
+    if (['select', 'radio', 'checkbox'].includes(type)) {
+        group.style.display = 'block';
+    } else {
+        group.style.display = 'none';
+    }
+}
+
+function openEditQuestion(id, text, type, options, required) {
+    document.getElementById('eq-text').value = text;
+    document.getElementById('eq-type').value = type;
+    document.getElementById('eq-options').value = options;
+    document.getElementById('eq-required').checked = required;
+    document.getElementById('editQuestionForm').action = '/admin/questions/' + id + '/edit';
+    toggleOptionsField('eq');
+    openModal('editQuestionModal');
+}
+</script>
+{% endblock %}

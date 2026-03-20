@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Survey #{{ survey.id }} — Agent Survey System{% endblock %}
+
+{% block body %}
+<button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+<div class="app-wrapper">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>📋 Agent Survey</h2>
+            <span>Welcome, {{ current_user.name }}</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('agent.dashboard') }}" class="nav-link" id="nav-dashboard">
+                <span class="icon">📊</span> My Submissions
+            </a>
+            <a href="{{ url_for('agent.new_survey') }}" class="nav-link" id="nav-new-survey">
+                <span class="icon">📝</span> New Survey
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="{{ url_for('auth.logout') }}" class="nav-link" id="nav-logout">
+                <span class="icon">🚪</span> Logout
+            </a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="page-header flex-between">
+            <div>
+                <h1>Survey #{{ survey.id }}</h1>
+                <p>Submitted {{ survey.submitted_at.strftime('%B %d, %Y at %H:%M') if survey.submitted_at else 'N/A' }}</p>
+            </div>
+            <a href="{{ url_for('agent.dashboard') }}" class="btn btn-outline">← Back</a>
+        </div>
+
+        <div class="card mb-3">
+            <div class="survey-section">
+                <h3>👤 Customer Details</h3>
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <div class="detail-label">Name</div>
+                        <div class="detail-value">{{ survey.customer_name }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Phone</div>
+                        <div class="detail-value">{{ survey.customer_phone or '—' }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Email</div>
+                        <div class="detail-value">{{ survey.customer_email or '—' }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Visit Purpose</div>
+                        <div class="detail-value">{{ survey.visit_purpose or '—' }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Location</div>
+                        <div class="detail-value">{{ survey.address or '—' }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">GPS</div>
+                        <div class="detail-value">
+                            {% if survey.latitude and survey.longitude %}
+                            {{ "%.4f"|format(survey.latitude) }}, {{ "%.4f"|format(survey.longitude) }}
+                            {% else %}—{% endif %}
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Status</div>
+                        <div class="detail-value"><span class="badge badge-{{ survey.status }}">{{ survey.status }}</span></div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Date & Time</div>
+                        <div class="detail-value">{{ survey.submitted_at.strftime('%b %d, %Y %H:%M') if survey.submitted_at else '—' }}</div>
+                    </div>
+                </div>
+            </div>
+
+            {% if responses %}
+            <div class="survey-section">
+                <h3>📋 Survey Responses</h3>
+                {% for r in responses %}
+                <div class="detail-item mb-2">
+                    <div class="detail-label">{{ r.question.question_text if r.question else 'Question' }}</div>
+                    <div class="detail-value">{{ r.answer_text or '—' }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if images %}
+            <div class="survey-section">
+                <h3>📷 Uploaded Images</h3>
+                <div class="image-gallery">
+                    {% for img in images %}
+                    <img src="/uploads/{{ img.filename }}" alt="Survey image {{ loop.index }}">
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+{% endblock %}
